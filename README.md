@@ -6,7 +6,7 @@
 [![Android](https://img.shields.io/badge/Android-7.0%2B%20(API%2024)-3DDC84?logo=android&logoColor=white)](#环境要求)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)](#)
 
-在手机上自己拧 ADB：把一台安卓手机变成另一台安卓手机的**远控台**——投屏、摄像头推流、文件、任务、实时对讲、定位，全在手机上完成，不需要电脑、不需要 root。
+把一台安卓手机变成另一台安卓手机的远控台：投屏、镜像声音、摄像头推流、文件、任务监控、实时对讲、定位，全在手机上完成，不需要电脑、不需要 root。
 
 > 基于 [sky22333/skyadb](https://github.com/sky22333/skyadb) 魔改，遵循 GPL-3.0，修改部分同样开源。
 
@@ -14,26 +14,30 @@
 
 ---
 
-## 为什么用它
+## 对比
 
-| | 传统做法 | 这个 App |
-| --- | --- | --- |
-| 设备 | 必须有一台电脑跑 scrcpy | 单手机就能控另一台手机 |
-| 链路 | USB 线或局域网 | USB / OTG / 无线调试 / Tailscale 组网均可 |
-| 画质 | 默认 1080p 8Mbps | 最高 4K/120fps、H.265，可按设备实测能力选「原生」档 |
-| 声音 | 投屏默认不出声/反向静音 | 可开可关，识别并避免目标机被静音 |
-| 额外 | 另装一堆工具 | 文件管理、任务管理、摄像头推流、实时对讲、定位桥内置 |
+scrcpy 是成熟优秀的 PC 投屏控制工具；原版 SkyADB 是手机端 ADB 管理工具，内置屏幕镜像。下表只区分场景与内置附加能力，不做优劣评判。
+
+| 对比项 | scrcpy | 原版 SkyADB | 本魔改版（实时对讲版） |
+| --- | --- | --- | --- |
+| 主控运行载体 | Windows / Linux / macOS 电脑，命令行为主 | Android 手机 | Android 手机，纯手机对手机，不需要电脑 |
+| 镜像声音 | 可采集音频；未加 `--audio-dup` 时设备自身会没声，需手动选参数避开 | 镜像无声音相关开关，无法控制被控端是否静音 | **独立镜像声音开关：关掉采集后被控端照常外放，不会被静音**，与对讲链路互不影响 |
+| 双向对讲 | 支持采麦克风，但没有对讲代理兜底流程 | 无 | 双向实时对讲；shell 链路失败可弹窗确认装独立 App 代理兜底 |
+| 视频参数 | 命令行自定义码率、帧率、编码 | 镜像画质预设档位 | 新增「**原生**」档：取设备真实上限，音频/码率/帧率/分辨率都有，面板展示实测规格 |
+| 文件传输 | PC 拖拽推送，面向电脑工作流 | 目录浏览、单文件上传/下载 | 批量拉取、后台续传，退出页面不断传 |
+| 进程监控 | 无内置进程面板 | 应用列表与启停，无进程级数据 | 任务管理器：OOMadj、nice、线程、Binder、网络实时监控 |
+| 摄像头推流 | Android 12+ 支持摄像头镜像 | 无 | 支持摄像头推流、前后置切换 |
+| 实时定位 | 无 | 无 | 内置定位桥，多 Provider 降级，超 2 秒无响应自动重启服务 |
 
 ## 功能
 
-- **高帧率/高码率推流**：4K/2K、120/60fps、H.265，码率/帧率/分辨率/音频均有「**原生**」档（不设上限，设备能跑多少用多少），配实测能力面板
-- **关闭音频采集**：防目标机被静音（部分机型投屏会把对端音路抢走）
-- **文件管理**：拉取、批量、后台传输
-- **快速任务管理器**：OOMadj、nice、线程数、Binder、网络实时监控
-- **摄像头推流 + 前后置切换**
+- **高帧率/高码率推流**：4K/2K、120/60fps、H.265，音频/码率/帧率/分辨率均有「原生」档（不设上限，设备能跑多少用多少）
+- **镜像声音开关**：关掉后不抢被控端音路，防止目标机被静音
 - **实时对讲**：手机录音 → 被控端播放（AudioTrack 代理，只放音不录音、不弹界面）
-- **定位桥**：1 秒间隔取点，超过 2 秒无响应自动重启定位服务（页面显示重启次数，不给你假状态）
-- **定位取点方式二选一**：安装定位桥 APK，或 shell 直推 dex
+- **摄像头推流 + 前后置切换**
+- **快速任务管理器**：OOMadj、nice、线程数、Binder、网络实时监控
+- **文件拉取/批量/后台传**
+- **定位桥**：1 秒间隔取点，超时自动重启（页面显示重启次数，不给你假状态），取点方式二选一（装 APK 或 shell 直推）
 
 ## 实时对讲是怎么跑通的
 
@@ -59,7 +63,7 @@ shell 里用 `app_process` 起播放器时，`AudioTrack` 的 `PlayerBase` 拿�
 
 1. 下载 [最新 Release](https://github.com/yuzhouxiaoqi/SkyADB-Intercom/releases/latest) 里的 `SkyADB-v101356-intercom.apk`
 2. 直接装。签名固定，以后升级可**覆盖安装**，不用先卸载
-3. 目标机开了 USB 调试或「无线调试」就能用；要跨网络就先自己组网（如 Tailscale）
+3. 目标机开 USB 调试或「无线调试」就能用；要跨网络就先自己组网（如 Tailscale）
 
 当前版本：`versionCode 101356` / `versionName 10.1356` / 包名 `com.sky22333.skyadb`
 SHA-256：`4b3433cfa1c4943a129d7174d1934da17395768947fd83b0aeae079d8694b7ad`
@@ -112,7 +116,7 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ## English
 
-SkyADB Intercom is a modded fork of [skyadb](https://github.com/sky22333/skyadb): control one Android phone from another over ADB — screen mirroring up to 4K/120fps H.265, camera streaming, file transfer, a task manager (OOMadj/nice/threads/binder/network), two-way audio intercom, and a location bridge. No PC, no root. GPL-3.0, full source included.
+SkyADB Intercom is a modded fork of [skyadb](https://github.com/sky22333/skyadb): control one Android phone from another over ADB — screen mirroring up to 4K/120fps H.265, **an audio switch that keeps the target device audible** (no forced mute), camera streaming, batch/background file transfer, a task manager (OOMadj/nice/threads/binder/network), two-way audio intercom with a bridge-APK fallback, and a location bridge. No PC, no root. GPL-3.0, full source included.
 
 ## 安全与合规
 
@@ -123,7 +127,7 @@ SkyADB Intercom is a modded fork of [skyadb](https://github.com/sky22333/skyadb)
 ## 开源协议
 
 - **GNU GPL-3.0**，全文见 [LICENSE](LICENSE)
-- 原版 SkyADB 本身即 GPL-3.0（`Copyright (C) 2026 github.com/sky22333`），本仓库修改部分（实时对讲桥接、定位桥、「原生」档与实测面板、关闭音频采集等）同样以 GPL-3.0 开源
+- 原版 SkyADB 本身即 GPL-3.0（`Copyright (C) 2026 github.com/sky22333`），本仓库修改部分（实时对讲桥接、定位桥、「原生」档与实测面板、镜像声音开关等）同样以 GPL-3.0 开源
 - 可自由使用、修改、再分发；分发衍生作品必须同样开源并提供完整源码（含本仓库修改）
 
 ## 致谢
@@ -131,3 +135,7 @@ SkyADB Intercom is a modded fork of [skyadb](https://github.com/sky22333/skyadb)
 - 上游：[sky22333/skyadb](https://github.com/sky22333/skyadb)
 - 推流内核参考：[Genymobile/scrcpy](https://github.com/Genymobile/scrcpy)
 - 感谢上游作者与所有提交者
+
+---
+
+如果本项目对你的调试、玩机工作有帮助，可以点个 Star 支持项目持续迭代。
